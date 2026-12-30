@@ -1,6 +1,6 @@
 # BGC DIRECT — Protocolo operativo v2.0
 Autorizado por Bryan Guerrero, 2026-12-30.
-- Priorizar Instant y GitHub; no elevar razonamiento sin autorización. Respetar capacidades reales del entorno.
+- Mantener el modelo seleccionado por Bryan. Aprovechar todas sus capacidades disponibles, sin solicitar ni iniciar voluntariamente un cambio de modelo sin su autorización. No limitar el análisis ni las herramientas disponibles dentro del modelo. Priorizar GitHub para cambios autorizados; respetar capacidades reales del entorno.
 - Bajo demanda exclusivamente; no activar automatizaciones recurrentes ni ejecutar propuestas solo por aprobarlas.
 - Leer PROJECT_MAP.md, QUICK_ACCESS.md, DEPLOYMENT.md, VALIDATION.md y RECOVERY.md; localizar y leer archivos reales. Preservar cambios ajenos.
 - Ejecutar alcance autorizado sin confirmaciones redundantes; respetar reglas de publicación de cada proyecto. No ampliar alcance.
