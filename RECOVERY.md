@@ -1,0 +1,2 @@
+# BGC Direct 2.0 — Recuperación
+Registrar SHA anterior y archivos afectados antes de editar. Ante fallo, detener ampliación del alcance, identificar error y revisar diff. Preferir revertir únicamente el cambio propio mediante commit nuevo; no usar force push ni borrar cambios ajenos. Respetar autorización de publicación y solicitar autorización específica para acciones destructivas, secretos o migraciones. Verificar restauración y comunicar evidencia o bloqueo.
