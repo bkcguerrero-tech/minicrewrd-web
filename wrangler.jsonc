@@ -17,5 +17,13 @@
       "database_id": "2cf612fa-82f7-4372-8783-79350f121fd4",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "EVENTS_DB",
+        "database_id": "45183800-7137-4dae-ad28-fa57a365bed3"
+      }
+    ]
+  }
 }
