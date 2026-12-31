@@ -1,0 +1,7 @@
+src/**
+tests/**
+wrangler.jsonc
+.github/**
+.git/**
+node_modules/**
+.wrangler/**

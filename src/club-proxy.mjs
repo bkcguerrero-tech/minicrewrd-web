@@ -1,0 +1,41 @@
+const UP='https://talleressanchezmc.online';
+const DOMAIN='https://minicrewrd.com';
+const COOKIE='__Host-minicrew_session';
+const pages=new Map([['/encuentros','/minicrew/acceso/'],['/encuentros/','/minicrew/acceso/'],['/admin','/minicrew/admin/'],['/admin/','/minicrew/admin/'],['/minicrew/acceso/','/minicrew/acceso/'],['/minicrew/admin/','/minicrew/admin/']]);
+const apis=new Set(['auth/request','auth/verify','auth/session','auth/logout','auth/admin','events/list','events/admin-list','events/create','events/update','events/publish','events/unpublish'].map(x=>'/api/club/'+x));
+const logo='/assets/logo-minicrew.webp';
+const privateHeaders={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','Vary':'Cookie','X-Frame-Options':'DENY'};
+const fail=(status,message='Ruta no disponible.')=>new Response(JSON.stringify({ok:false,error:message}),{status,headers:{...privateHeaders,'Content-Type':'application/json; charset=utf-8'}});
+const session=/^__Host-minicrew_session=([a-f0-9]{64})$/;
+function token(req){const cookies=(req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(COOKIE+'='));return cookies.length===1&&session.test(cookies[0])?cookies[0]:''}
+function rewrite(html){return html.replaceAll('/minicrew/acceso/','/encuentros/').replaceAll('/minicrew/admin/','/admin/').replaceAll('href="/minicrew/"','href="/#formulario"').replaceAll('https://minicrewrd.com/#eventos','/#eventos')}
+function reserved(p){return /^\/(?:api|admin|encuentros|minicrew)(?:\/|$)/i.test(p)||p===logo}
+export default {async fetch(req,env){
+ const u=new URL(req.url),p=u.pathname;
+ const page=pages.get(p),api=apis.has(p),image=p===logo;
+ if(!page&&!api&&!image){if(reserved(p)||/%|\\/.test(p))return fail(404);return env.ASSETS.fetch(req)}
+ if(u.origin!==DOMAIN||!env.TSMC)return fail(503,'Acceso no disponible en este dominio.');
+ if(u.search)return fail(400);
+ const method=api?'POST':'GET';
+ if(req.method!==method)return new Response(null,{status:405,headers:{...privateHeaders,Allow:method}});
+ if(api&&(req.headers.get('Origin')!==u.origin||req.headers.get('Sec-Fetch-Site')==='cross-site'||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||'')))return fail(403,'Solicitud no permitida.');
+ if(page&&p!==('/'+(page.includes('/admin/')?'admin':'encuentros')+'/'))return new Response(null,{status:302,headers:{...privateHeaders,Location:page.includes('/admin/')?'/admin/':'/encuentros/'}});
+ try{
+  const h=new Headers();
+  const c=token(req);if(c&&!image)h.set('Cookie',c);
+  const ip=req.headers.get('CF-Connecting-IP');if(ip)h.set('CF-Connecting-IP',ip);
+  let body;
+  if(api){h.set('Origin',UP);h.set('Content-Type','application/json');if(!req.body||Number(req.headers.get('Content-Length')||0)>8192)return fail(400,'Datos inválidos.');let size=0;const chunks=[],reader=req.body.getReader();for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return fail(400,'Datos inválidos.')}chunks.push(value)}body=new Uint8Array(size);let at=0;for(const chunk of chunks){body.set(chunk,at);at+=chunk.length}}
+  const upstream=await env.TSMC.fetch(new Request(UP+(page||p),{method,headers:h,body,redirect:'manual'}));
+  const out=new Headers(privateHeaders);
+  if(upstream.status>=300&&upstream.status<400){const location=upstream.headers.get('Location');if(page&&location){const target=new URL(location,UP);if(target.origin===UP&&target.pathname==='/minicrew/acceso/'&&!target.search&&!target.hash)return new Response(null,{status:302,headers:{...privateHeaders,Location:'/encuentros/'}})}return fail(502,'Redirección no permitida.')}
+  const type=upstream.headers.get('Content-Type')||'';
+  if(api&&!/^application\/json\b/i.test(type))return fail(502,'Respuesta no válida.');
+  if(page&&upstream.ok&&!/^text\/html\b/i.test(type))return fail(502,'Respuesta no válida.');
+  if(image&&!/^image\/webp\b/i.test(type))return fail(502,'Respuesta no válida.');
+  out.set('Content-Type',type||'text/plain; charset=utf-8');
+  if(api){const value=upstream.headers.get('Set-Cookie');if(value){const match=value.match(/^__Host-minicrew_session=([a-f0-9]{64}|); Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=(43200|0)$/);if(!match||(!match[1]&&match[2]!=='0')||(match[1]&&match[2]!=='43200'))return fail(502,'Sesión no válida.');out.set('Set-Cookie',value)}}
+  if(page){out.set('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");if(upstream.ok)return new Response(rewrite(await upstream.text()),{status:upstream.status,headers:out})}
+  return new Response(upstream.body,{status:upstream.status,headers:out});
+ }catch{return fail(503,'Servicio temporalmente no disponible.')}
+}};
