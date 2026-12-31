@@ -2,7 +2,7 @@ name: Driver Profile isolated browser
 on:
   push:
     branches: ['draft/driver-profile-01-20261231']
-    paths: ['tests/driver-profile-browser.mjs','.github/workflows/driver-profile-browser.yml']
+    paths: ['tests/driver-profile-browser.mjs','.github/workflows/driver-profile-browser.yml','src/club-proxy.mjs']
 permissions:
   contents: read
 jobs:
