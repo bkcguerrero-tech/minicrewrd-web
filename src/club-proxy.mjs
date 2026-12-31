@@ -9,6 +9,11 @@ const fail=(status,message='Ruta no disponible.')=>new Response(JSON.stringify({
 const session=/^__Host-minicrew_session=([a-f0-9]{64})$/;
 function token(req){const cookies=(req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(COOKIE+'='));return cookies.length===1&&session.test(cookies[0])?cookies[0]:''}
 function rewrite(html){return html.replaceAll('/minicrew/acceso/','/encuentros/').replaceAll('/minicrew/admin/','/admin/').replaceAll('href="/minicrew/"','href="/#formulario"').replaceAll('https://minicrewrd.com/#eventos','/#eventos')}
+function memberNavigation(html){
+ const items=[['/#inicio','⌂','Inicio'],['/encuentros/','▦','Eventos'],['/#crew','♧','Crew'],['/#perfil','◎','Perfil']];
+ const nav='<style>body main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.crew-back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:12px;font-weight:650;text-decoration:none}.crew-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#202020;border-top:1px solid #393939;display:flex;justify-content:space-evenly;padding:12px 4px calc(12px + env(safe-area-inset-bottom))}.crew-nav a,.session-active .crew-nav a{color:#aaa;text-decoration:none;font-size:12px;text-align:center;min-width:60px}.crew-nav a span{display:block;font-size:23px;line-height:28px}.crew-nav a[aria-current]{color:#ff453a}</style><nav class="crew-nav" aria-label="Navegación principal">'+items.map(([url,icon,label])=>'<a href="'+url+'"'+(label==='Eventos'?' aria-current="page"':'')+'><span aria-hidden="true">'+icon+'</span>'+label+'</a>').join('')+'</nav>';
+ return html.replace('<main>','<main><a class="crew-back" href="/#inicio">← Regresar a Inicio</a>').replace('</body>',nav+'</body>');
+}
 function reserved(p){return /^\/(?:api|admin|encuentros|minicrew)(?:\/|$)/i.test(p)||p===logo}
 export default {async fetch(req,env){
  const u=new URL(req.url),p=u.pathname;
@@ -35,7 +40,7 @@ export default {async fetch(req,env){
   if(image&&!/^image\/webp\b/i.test(type))return fail(502,'Respuesta no válida.');
   out.set('Content-Type',type||'text/plain; charset=utf-8');
   if(api){const value=upstream.headers.get('Set-Cookie');if(value){const match=value.match(/^__Host-minicrew_session=([a-f0-9]{64}|); Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=(43200|0)$/);if(!match||(!match[1]&&match[2]!=='0')||(match[1]&&match[2]!=='43200'))return fail(502,'Sesión no válida.');out.set('Set-Cookie',value)}}
-  if(page){out.set('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");if(upstream.ok)return new Response(rewrite(await upstream.text()),{status:upstream.status,headers:out})}
+  if(page){out.set('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");if(upstream.ok)return new Response((page==='/minicrew/acceso/'?memberNavigation:html=>html)(rewrite(await upstream.text())),{status:upstream.status,headers:out})}
   return new Response(upstream.body,{status:upstream.status,headers:out});
  }catch{return fail(503,'Servicio temporalmente no disponible.')}
 }};
