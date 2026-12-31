@@ -1,0 +1,30 @@
+name: Preview live HTTP rejection
+on:
+  push:
+    branches: [integration/admin-0363-20261231]
+    paths: ['.github/workflows/access-preview-http.yml']
+permissions:
+  contents: read
+jobs:
+  rejection:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check live Preview without credentials
+        shell: bash
+        run: |
+          set -eu
+          base=https://integration-admin-0363-20261231-minicrewrd-web.bkcguerrero.workers.dev
+          check() {
+            local path="$1"; shift
+            code=$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' "$@" "$base$path")
+            case "$code" in
+              302|303|307|308|401|403|404) echo "PASS $path HTTP $code";;
+              *) echo "FAIL $path HTTP $code"; exit 1;;
+            esac
+          }
+          check /access-check/
+          check /access-check/ -H 'Cf-Access-Jwt-Assertion: invalid.invalid.invalid'
+          check /admin
+          check /admin/
+          check /admin/events
+          check /access-check/ -X POST
