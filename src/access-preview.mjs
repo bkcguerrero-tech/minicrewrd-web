@@ -20,7 +20,13 @@ export async function diagnoseAccess(request,env,fetcher=(...args)=>globalThis.f
  if(claims.email!==allowed)return {authenticated:false,reason:'identity_rejected'};
  if(!Number.isSafeInteger(claims.exp)||claims.exp<=now||!Number.isSafeInteger(claims.iat)||claims.iat>now+30||(claims.nbf!==undefined&&(!Number.isSafeInteger(claims.nbf)||claims.nbf>now))||typeof claims.sub!=='string'||!claims.sub||claims.email!==allowed)return {authenticated:false,reason:'claims_rejected'};
  stage='jwks_fetch';
- const response=await fetcher(issuer+'/cdn-cgi/access/certs',{redirect:'error'});
+ const endpoint=issuer+'/cdn-cgi/access/certs';
+ const response=await fetcher(endpoint,{redirect:'manual',headers:{Accept:'application/json'}});
+ if(response.status>=300&&response.status<400){
+ const location=response.headers.get('Location');
+ let target;try{target=location?new URL(location,endpoint):null;}catch{}
+ return {authenticated:false,reason:'jwks_redirect',status:response.status,destination:!target?'missing_or_invalid':target.origin===issuer?(target.pathname==='/cdn-cgi/access/certs/'?'same_origin_certs_slash':target.pathname.startsWith('/cdn-cgi/access/login')?'access_login':'same_origin_other'):'different_origin'};
+ }
  if(!response.ok)return {authenticated:false,reason:'key_endpoint'};
  stage='jwks_json';
  const data=await response.json();
