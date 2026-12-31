@@ -1,0 +1,5 @@
+# Negative Access diagnostic — 2026-12-31
+
+Bryan reported testing the existing Preview /access-check/ endpoint with an unauthorized identity and receiving authenticated:false. Evidence is user-reported, not independently observed. No reason field, HTTP status or identity details supplied; cannot distinguish identity rejection from another verification failure. No credentials stored.
+
+Together with the earlier user-reported authenticated:true/reason:verified for authorized identity, this supports manual positive/negative diagnostic behavior. CI evidence for candidate and embedded HTML remains recorded separately. Security assessment: suitable for preparing a protected Preview integration review, not final live certification. Confirm actual negative reason if available, review deployed configuration and route coverage, obtain explicit approval before security-sensitive deployment, then validate live routing and visual fidelity. Existing administrative block retained; no deployment, Access or production modifications performed.
