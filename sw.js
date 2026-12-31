@@ -1,4 +1,4 @@
-const CACHE = 'minicrewrd-shell-v1';
+const CACHE = 'minicrewrd-shell-v2';
 const PREFIX = 'minicrewrd-shell-';
 const SHELL = ['/', '/minicrew-hero.webp'];
 self.addEventListener('install', event => {
