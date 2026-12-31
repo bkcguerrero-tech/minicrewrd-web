@@ -32,7 +32,11 @@ export async function diagnoseAccess(request,env,fetcher=(...args)=>globalThis.f
  stage='signature_verify';
  const valid=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(s),new TextEncoder().encode(h+'.'+p));
  return {authenticated:valid,reason:valid?'verified':'signature_invalid'};
- }catch{return {authenticated:false,reason:'verification_error',stage};}
+ }catch(error){
+ const message=String(error?.message||'').toLowerCase();
+ const category=/illegal invocation|incompatible receiver/.test(message)?'invocation':/redirect/.test(message)?'redirect':/dns|resolve/.test(message)?'dns':/tls|certificate|ssl/.test(message)?'tls':/timeout|timed out/.test(message)?'timeout':/network|fetch failed|connection/.test(message)?'network':error?.name==='TypeError'?'type_error':'other';
+ return {authenticated:false,reason:'verification_error',stage,category};
+ }
 }
 
 export async function verifyAccess(...args){return (await diagnoseAccess(...args)).authenticated;}
