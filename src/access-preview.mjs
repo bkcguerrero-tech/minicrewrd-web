@@ -1,7 +1,7 @@
 // Preview-only verifier. Explicit host configuration required by diagnostic caller.
 const decode=s=>{if(!/^[A-Za-z0-9_-]+$/.test(s))throw Error('encoding');return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));};
 const parse=s=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(s)));
-export async function diagnoseAccess(request,env,fetcher=fetch,now=Math.floor(Date.now()/1000)){
+export async function diagnoseAccess(request,env,fetcher=(...args)=>globalThis.fetch(...args),now=Math.floor(Date.now()/1000)){
  let stage='configuration';
  try{
  const issuer=env.ACCESS_ISSUER,aud=env.ACCESS_AUD,allowed=env.ACCESS_EMAIL;
