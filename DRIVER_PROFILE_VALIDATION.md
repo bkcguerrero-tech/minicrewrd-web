@@ -1,0 +1,3 @@
+# Driver Profile 01 — validation
+
+2026-12-31 UTC. Backend run [53037216205](https://github.com/bkcguerrero-tech/talleressanchezmc/actions/runs/53037216205), job 164227720079, commit 4fb870d9719bf916120942c830951d5c35728478: 4 passed, 0 failed. Frontend run [53037237683](https://github.com/bkcguerrero-tech/minicrewrd-web/actions/runs/53037237683), job 164227789960, commit 521af67fd04a67a68342384cdd99e2d5c66da816: 17 passed, 0 failed (14 regression, 3 new). Logs retrieved and checked. Mock tests only; no production deployment. Remaining gate: isolated browser integration, real authorized identity and visual fidelity, confirm photo consent covers private self-display, then coordinated release. No actual applicant data copied into evidence.
