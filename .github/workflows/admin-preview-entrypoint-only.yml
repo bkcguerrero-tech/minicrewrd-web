@@ -1,0 +1,16 @@
+name: Admin preview entrypoint only
+on:
+  push:
+    branches: [draft/admin-protected-0364-20261231]
+    paths: ['.github/workflows/admin-preview-entrypoint-only.yml']
+permissions:
+  contents: read
+jobs:
+  entrypoint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/admin-preview-entrypoint.test.mjs
