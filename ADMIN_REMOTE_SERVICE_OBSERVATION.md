@@ -1,0 +1,2 @@
+# Service inventory observation
+User screenshot shows minicrewrd-web linked to expected GitHub repository, minicrewrd.com plus one other route, latest visible build description Implement Encuentros 1.0 visual-only interface with demo attendance. No separate MINI preview service visible in screenshot. Preview may be a version of same Worker; exact version and bindings remain unverified. No changes performed.
