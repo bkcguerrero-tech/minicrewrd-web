@@ -1,0 +1,16 @@
+name: Admin isolation only
+on:
+  push:
+    branches: [draft/admin-protected-0364-20261231]
+    paths: ['.github/workflows/admin-isolation-only.yml']
+permissions:
+  contents: read
+jobs:
+  isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/admin-isolation.test.mjs
