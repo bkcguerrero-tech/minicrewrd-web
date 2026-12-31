@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorker} from '../src/worker-event-manager-independent.mjs';
+import adminHtml from '../src/admin-html.mjs';
+import fs from 'node:fs';
+const host='admin.example.com',env={ADMIN_ENABLED:'true',ACCESS_TEST_HOST:host};
+const req=(path='/admin/',method='GET',origin='https://'+host)=>new Request(origin+path,{method});
+test('configuration isolated and disabled',()=>{const c=JSON.parse(fs.readFileSync('wrangler.event-manager.jsonc','utf8'));assert.equal(c.name,'minicrewrd-event-manager');assert.equal(c.vars.ADMIN_ENABLED,'false');assert.equal(c.workers_dev,false);assert.equal(c.preview_urls,false);for(const k of ['assets','routes','route','d1_databases'])assert.equal(c[k],undefined);});
+test('disabled or wrong host never verifies',async()=>{const w=createWorker(()=>{throw Error('unexpected');});for(const [r,e] of [[req(),{}],[req(),{...env,ADMIN_ENABLED:'false'}],[req('/admin/','GET','https://other.example.com'),env]])assert.equal((await w.fetch(r,e)).status,404);});
+test('no public routes or write methods',async()=>{const w=createWorker(()=>true);for(const p of ['/','/admin-demo.html','/api/events','/admin/events'])assert.equal((await w.fetch(req(p),env)).status,404);assert.equal((await w.fetch(req('/admin/','POST'),env)).status,405);});
+test('denied and exception fail closed',async()=>{for(const v of [()=>false,()=>{throw Error('fail')}])assert.equal((await createWorker(v).fetch(req(),env)).status,403);assert.equal((await createWorker().fetch(req(),env)).status,403);});
+test('authorized exact HTML and security headers',async()=>{const r=await createWorker(()=>true).fetch(req(),env);assert.equal(r.status,200);assert.equal(await r.text(),adminHtml);assert.equal(r.headers.get('Cache-Control'),'no-store');assert.match(r.headers.get('Content-Security-Policy'),/form-action 'none'/);});
