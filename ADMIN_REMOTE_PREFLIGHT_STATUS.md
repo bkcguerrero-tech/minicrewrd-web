@@ -1,0 +1,3 @@
+# Remote Preview preflight — 2026-12-31
+
+Bridge connectivity successful; available Bridge operation is connectivity test only. Browser list_tabs failed: originating browser context required. No Cloudflare connector available in current tool inventory. Remote version, actual host configuration, D1 binding and rollback version remain unverified. Repository configuration and backup are documented in ADMIN_CONTROLLED_PREVIEW_PROTOCOL.md. User-reported Access diagnostics do not establish remote deployment configuration. Deployment gate remains closed. No deployment, configuration, Access or production modifications performed.
