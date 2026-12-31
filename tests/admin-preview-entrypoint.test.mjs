@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../src/worker-admin-preview-candidate.mjs';
+const host='integration-admin-0363-20261231-minicrewrd-web.bkcguerrero.workers.dev';
+const env={ADMIN_PREVIEW_ENABLED:'true',ACCESS_TEST_HOST:host,ASSETS:{fetch:async()=>new Response('unexpected fallback',{status:500})}};
+const req=(path,options={},origin='https://'+host)=>new Request(origin+path,options);
+test('disabled by default',async()=>{for(const flag of [undefined,'false','1'])assert.equal((await worker.fetch(req('/admin/'),{...env,ADMIN_PREVIEW_ENABLED:flag})).status,404);});
+test('host and protocol restrictions',async()=>{for(const origin of ['https://minicrewrd.com','http://'+host])assert.equal((await worker.fetch(req('/admin/',{},origin),env)).status,404);assert.equal((await worker.fetch(req('/admin/'),{...env,ACCESS_TEST_HOST:'wrong'})).status,404);});
+test('aliases denied without fallback',async()=>{for(const path of ['/admin-demo.html','/admin-demo','/admin/events','/%61dmin/','/ADMIN/','/admin%2f','/admin-demo.html/'])assert.equal((await worker.fetch(req(path),env)).status,404);});
+test('write and other methods denied',async()=>{for(const method of ['POST','PUT','DELETE','PATCH','HEAD','OPTIONS'])assert.equal((await worker.fetch(req('/admin/',{method}),env)).status,405);});
+test('authentication mandatory on both canonical routes',async()=>{for(const path of ['/admin','/admin/']){const r=await worker.fetch(req(path),env);assert.equal(r.status,403);assert.equal(await r.text(),'Forbidden');}});
