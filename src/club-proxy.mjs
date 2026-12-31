@@ -36,7 +36,7 @@ export default {async fetch(req,env){
   if(image&&!/^image\/webp\b/i.test(type))return fail(502,'Respuesta no válida.');
   out.set('Content-Type',type||'text/plain; charset=utf-8');
   if(api){const value=upstream.headers.get('Set-Cookie');if(value){const match=value.match(/^__Host-minicrew_session=([a-f0-9]{64}|); Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=(43200|0)$/);if(!match||(!match[1]&&match[2]!=='0')||(match[1]&&match[2]!=='43200'))return fail(502,'Sesión no válida.');out.set('Set-Cookie',value)}}
-  if(page){out.set('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");if(upstream.ok)return new Response((page==='/minicrew/acceso/'?memberNavigation:html=>html)(rewrite(await upstream.text())),{status:upstream.status,headers:out})}
+  if(page){out.set('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");if(upstream.ok)return new Response((page==='/minicrew/acceso/'?memberNavigation:html=>html.replace("document.querySelector('#home').addEventListener('click',()=>run(async()=>{await reload();dashboard()}));","document.querySelector('#home').addEventListener('click',()=>location.assign('/'));"))(rewrite(await upstream.text())),{status:upstream.status,headers:out})}
   return new Response(upstream.body,{status:upstream.status,headers:out});
  }catch{return fail(503,'Servicio temporalmente no disponible.')}
 }};
