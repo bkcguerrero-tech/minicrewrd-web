@@ -1,0 +1,26 @@
+name: Admin candidate isolated tests
+on:
+  push:
+    branches: [draft/admin-protected-0364-20261231]
+    paths: ['.github/workflows/admin-candidate-only.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/admin-protected-candidate.test.mjs
+      - name: Inspect active worker direct demo fallback
+        run: |
+          node --input-type=module <<'JS'
+          import worker from './src/worker.mjs';
+          const env={ASSETS:{fetch:async()=>new Response('mock asset',{status:200})}};
+          for(const path of ['/admin/','/admin-demo.html','/admin-demo','/admin-demo.html/']){
+            const r=await worker.fetch(new Request('https://example.invalid'+path),env);
+            console.log(path,r.status,'(mock assets; not live exposure)');
+          }
+          JS
