@@ -17,7 +17,7 @@ for(const width of [375,768]){
  if(u.pathname==='/perfil/')return route.fulfill({status:200,headers,body:html});
  if(u.pathname==='/minicrew-hero.webp')return route.fulfill({path:'minicrew-hero.webp',contentType:'image/webp'});
  if(u.pathname==='/api/club/auth/session')return route.fulfill({json:{ok:true,authenticated,role:authenticated?role:null}});
- if(u.pathname==='/api/club/auth/profile'){profileCalls++;return route.fulfill({json:{ok:true,role,name:role==='admin'?null:'Perfil de prueba',photo:null}})}
+ if(u.pathname==='/api/club/auth/profile'){profileCalls++;return route.fulfill({json:{ok:true,role,name:role==='admin'?null:'Perfil de prueba'}})}
  if(u.pathname==='/api/club/auth/logout'){authenticated=false;return route.fulfill({json:{ok:true}})}
  return route.abort();
  });
@@ -25,7 +25,7 @@ for(const width of [375,768]){
  await page.locator('#private').waitFor({state:'visible'});
  assert.equal(await page.locator('#name').textContent(),'Perfil de prueba');
  assert.equal(await page.locator('#role').textContent(),'Postulante');
- assert.equal(await page.locator('#initials').isVisible(),true);
+ assert.equal(await page.locator('#initials').isVisible(),true);assert.equal(await page.locator('#photo').count(),0);assert.equal(await page.locator('.profile-nav svg').count(),5);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(21, 21, 21)');
  assert.ok(await page.locator('#logout').evaluate(e=>e.getBoundingClientRect().height)>=44);
