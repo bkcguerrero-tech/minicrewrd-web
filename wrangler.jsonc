@@ -27,8 +27,9 @@
     ],
     "vars": {
       "ACCESS_ISSUER": "https://bkcguerrero.cloudflareaccess.com",
-      "ACCESS_AUD": "fcd77a3b16eb298959cda296dddbb5da621d6df59353462472557c3ee80464f3",
-      "ACCESS_EMAIL": "bkcguerrero@gmail.com"
+      "ACCESS_AUD": "58e9111cef75a9c4ab51773e44b788edbdc51b6285a3af7c267d4a83dea23153",
+      "ACCESS_EMAIL": "bkcguerrero@gmail.com",
+      "ACCESS_TEST_HOST": "integration-admin-0363-20261231-minicrewrd-web.bkcguerrero.workers.dev"
     }
   }
 }
