@@ -24,6 +24,11 @@
         "binding": "EVENTS_DB",
         "database_id": "45183800-7137-4dae-ad28-fa57a365bed3"
       }
-    ]
+    ],
+    "vars": {
+      "ACCESS_ISSUER": "https://bkcguerrero.cloudflareaccess.com",
+      "ACCESS_AUD": "fcd77a3b16eb298959cda296dddbb5da621d6df59353462472557c3ee80464f3",
+      "ACCESS_EMAIL": "bkcguerrero@gmail.com"
+    }
   }
 }
