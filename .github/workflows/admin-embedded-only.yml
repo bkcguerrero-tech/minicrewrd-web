@@ -1,0 +1,17 @@
+name: Admin embedded HTML validation
+on:
+  push:
+    branches: [draft/admin-protected-0364-20261231]
+    paths: ['.github/workflows/admin-embedded-only.yml']
+permissions:
+  contents: read
+jobs:
+  embedded:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/admin-isolation.test.mjs
+      - run: node --test --test-name-pattern='authorized exact routes' tests/admin-protected-candidate.test.mjs
