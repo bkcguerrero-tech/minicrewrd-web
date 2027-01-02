@@ -18,6 +18,7 @@ export default {async fetch(req,env){
  const page=pages.get(p),api=apis.has(p),image=p===logo;
  if(!page&&!api&&!image){if(reserved(p)||/%|\\/.test(p))return fail(404);return env.ASSETS.fetch(req)}
  if(u.origin!==DOMAIN||!env.TSMC)return fail(503,'Acceso no disponible en este dominio.');
+ if(p==='/acceso/'){for(const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id'])u.searchParams.delete(key)}
  const returnSection=u.searchParams.get('return');if(u.search&&!(p==='/acceso/'&&(u.search==='?flow=application'||(returnSections.has(returnSection)&&u.search==='?return='+returnSection))))return fail(400);
  const method=api?'POST':'GET';
  if(req.method!==method)return new Response(null,{status:405,headers:{...privateHeaders,Allow:method}});

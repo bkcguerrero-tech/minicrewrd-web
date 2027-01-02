@@ -1,0 +1,20 @@
+name: Access Recovery validation
+on:
+  push:
+    branches: [draft/access-recovery-1]
+jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/access-recovery.test.mjs
+  live-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for url in 'https://minicrewrd.com/acceso/?return=perfil' 'https://talleressanchezmc.online/minicrew/acceso/'; do
+            curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code} %{content_type}\n' "$url"
+          done
