@@ -12,12 +12,12 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
  const page=await context.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const json=data=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
- const env={ASSETS:{fetch:async()=>new Response(html,{headers:{'Content-Type':'text/html'}})},TSMC:{fetch:async r=>new URL(r.url).pathname.endsWith('/session')?json({ok:true,authenticated:!!role,role}):new Response('<html><head></head><body><main>Access</main></body></html>',{headers:{'Content-Type':'text/html'}})}};
+ const env={ASSETS:{fetch:async()=>new Response(html,{headers:{'Content-Type':'text/html'}})},TSMC:{fetch:async r=>new URL(r.url).pathname.endsWith('/logout')?(role=null,new Response(JSON.stringify({ok:true}),{headers:{'Content-Type':'application/json','Set-Cookie':'__Host-minicrew_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'}})):new URL(r.url).pathname.endsWith('/session')?json({ok:true,authenticated:!!role,role}):new Response('<html><head></head><body><main>Access</main></body></html>',{headers:{'Content-Type':'text/html'}})}};
  await context.addCookies([{name:'__Host-minicrew_session',value:'a'.repeat(64),url:'https://minicrewrd.com',secure:true,httpOnly:true}]);
  await context.route('https://minicrewrd.com/**',async route=>{
  const req=route.request(),url=new URL(req.url());
  if(url.pathname.endsWith('.webp'))return route.fulfill({body:await readFile('minicrew-hero.webp'),contentType:'image/webp'});
- const headers=await req.allHeaders();
+ const headers=await req.allHeaders();if(url.pathname.startsWith('/api/'))headers.origin='https://minicrewrd.com';
  const r=await worker.fetch(new Request(req.url(),{method:req.method(),headers,body:req.postData()||undefined}),env);
  await route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
  });
@@ -35,7 +35,7 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
  await page.locator('nav a[href="#galeria"]').click();await page.locator('#galeria').waitFor({state:'visible'});
  role='rejected';await refresh();await locked();assert.equal(await page.locator('#galeria').isVisible(),false);
  role='member';await refresh();await page.locator('#galeria').waitFor({state:'visible'});
- role=null;await refresh();await locked();
+ const logout=await page.evaluate(async()=>{const r=await fetch('/api/club/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return r.json()});assert.equal(logout.ok,true);await refresh();await locked();
  await page.goto('https://minicrewrd.com/encuentros/');assert.match(page.url(),/\/acceso\//);
  await page.locator('.sport-nav [data-member-href]').first().waitFor({state:'visible'});assert.equal(await page.locator('.sport-nav [data-member-href][aria-disabled=true]').count(),4);
  assert.deepEqual(errors,[]);console.log('PASS browser roles and locks '+viewport.width);
