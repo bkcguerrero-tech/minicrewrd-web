@@ -2,7 +2,7 @@ const UP='https://talleressanchezmc.online';
 const DOMAIN='https://minicrewrd.com';
 const COOKIE='__Host-minicrew_session';
 const pages=new Map([['/postulacion','/minicrew/'],['/postulacion/','/minicrew/'],['/acceso','/minicrew/acceso/'],['/acceso/','/minicrew/acceso/'],['/encuentros','/minicrew/acceso/'],['/encuentros/','/minicrew/acceso/'],['/admin','/minicrew/admin/'],['/admin/','/minicrew/admin/'],['/minicrew/acceso/','/minicrew/acceso/'],['/minicrew/admin/','/minicrew/admin/']]);
-const apis=new Set(['apply','auth/request','auth/verify','auth/session','auth/logout','auth/admin','events/list','events/admin-list','events/create','events/update','events/publish','events/unpublish'].map(x=>'/api/club/'+x));
+const apis=new Set(['apply','auth/request','auth/verify','auth/passkey','auth/session','auth/logout','auth/admin','events/list','events/admin-list','events/create','events/update','events/publish','events/unpublish'].map(x=>'/api/club/'+x));
 const logo='/assets/logo-minicrew.webp';
 const privateHeaders={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','Vary':'Cookie','X-Frame-Options':'DENY'};
 const fail=(status,message='Ruta no disponible.')=>new Response(JSON.stringify({ok:false,error:message}),{status,headers:{...privateHeaders,'Content-Type':'application/json; charset=utf-8'}});
@@ -36,7 +36,7 @@ export default {async fetch(req,env){
    const identity=await auth.json();
    if(identity.ok!==true||identity.authenticated!==true||!(p==='/admin/'?identity.role==='admin':['member','admin'].includes(identity.role)))return deny();
   }
-  let body;const maxBody=p==='/api/club/apply'?460000:8192;
+  let body;const maxBody=p==='/api/club/apply'?460000:p==='/api/club/auth/passkey'?32768:8192;
   if(api){h.set('Origin',UP);h.set('Content-Type','application/json');if(!req.body||Number(req.headers.get('Content-Length')||0)>maxBody)return fail(400,'Datos inválidos.');let size=0;const chunks=[],reader=req.body.getReader();for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBody){await reader.cancel();return fail(400,'Datos inválidos.')}chunks.push(value)}body=new Uint8Array(size);let at=0;for(const chunk of chunks){body.set(chunk,at);at+=chunk.length}}
   const upstream=await env.TSMC.fetch(new Request(UP+(page||p)+(returnSection?'':u.search),{method,headers:h,body,redirect:'manual'}));
   const out=new Headers(privateHeaders);
