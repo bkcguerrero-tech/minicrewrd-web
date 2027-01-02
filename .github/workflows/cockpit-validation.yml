@@ -38,3 +38,5 @@ jobs:
         with:
           name: cockpit-responsive
           path: cockpit-*.png
+
+      - run: node tests/cockpit-interface.mjs
