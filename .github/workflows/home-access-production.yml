@@ -1,0 +1,22 @@
+name: Home Access production verification
+on:
+  push:
+    branches: [verify/home-access-production]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -eu
+          for i in $(seq 1 24); do
+            if curl -fsS https://minicrewrd.com/ -o /tmp/home && grep -Fq 'id="home-access" href="/acceso/?return=inicio"' /tmp/home && curl -fsS https://minicrewrd.com/sw.js -o /tmp/sw && grep -Fq 'minicrewrd-shell-v6' /tmp/sw; then break; fi
+            sleep 10
+          done
+          grep -F 'id="home-access" href="/acceso/?return=inicio"' /tmp/home
+          grep -F 'minicrewrd-shell-v6' /tmp/sw
+          curl -fsS 'https://minicrewrd.com/acceso/?return=inicio' -o /tmp/access
+          grep -Fq 'location.replace("/#inicio")' /tmp/access
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://minicrewrd.com/encuentros/)" = 302
+          echo 'PASS live home, cache, return and guest protection'
