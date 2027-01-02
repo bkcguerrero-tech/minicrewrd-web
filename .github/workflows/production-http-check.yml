@@ -1,0 +1,21 @@
+name: Production HTTP check
+on:
+  push:
+    branches: [verify/independent-access-production]
+permissions:
+  contents: read
+jobs:
+  http:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check live routes and authorization
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const base='https://minicrewrd.com';
+          let failures=0;
+          async function check(name,fn){try{await fn();console.log('PASS '+name)}catch(e){failures++;console.log('FAIL '+name+' '+e.message)}}
+          for(const path of ['/','/acceso/','/postulacion/','/encuentros/']) await check(path,async()=>{const r=await fetch(base+path,{redirect:'manual',signal:AbortSignal.timeout(20000)});assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',/text\/html/);const h=await r.text();if(path==='/')assert.match(h,/href="\/acceso\//);if(path==='/acceso/')assert.match(h,/id="verify"/);if(path==='/postulacion/')assert.match(h,/\/api\/club\/apply/);});
+          for(const path of ['events/list','events/admin-list']) await check('unauthorized '+path,async()=>{const r=await fetch(base+'/api/club/'+path,{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:'{}',redirect:'manual',signal:AbortSignal.timeout(20000)});assert.ok([401,403].includes(r.status),'HTTP '+r.status)});
+          process.exitCode=failures?1:0;
+          JS
