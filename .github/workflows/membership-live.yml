@@ -1,0 +1,20 @@
+name: Membership Lock live verification
+on:
+  push:
+    branches: [verify/membership-lock-production]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const base='https://minicrewrd.com';
+          const get=p=>fetch(base+p,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+          for(let i=0;i<12;i++){const r=await get('/');const h=await r.text();if(h.includes('data-member-href')&&h.includes('membership-padlock'))break;if(i===11)throw Error('Deployment not visible');await new Promise(r=>setTimeout(r,10000))}
+          for(const p of ['/','/acceso/','/postulacion/']){const r=await get(p);assert.equal(r.status,200);const h=await r.text();assert.match(h,/data-member-href/);assert.match(h,/aria-disabled="true"/);console.log('PASS live locked navigation '+p)}
+          for(const p of ['/encuentros/','/admin/']){const r=await get(p);assert.equal(r.status,302);assert.match(r.headers.get('location'),/^\/acceso\//);console.log('PASS live guest denied '+p)}
+          for(const p of ['events/list','events/admin-list']){const r=await fetch(base+'/api/club/'+p,{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:'{}'});assert.ok([401,403].includes(r.status));console.log('PASS live private API '+p)}
+          JS
