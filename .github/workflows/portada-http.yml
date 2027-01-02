@@ -1,0 +1,21 @@
+name: Portada production HTTP
+on:
+  push:
+    branches: [verify/portada-compacta-production]
+permissions:
+  contents: read
+jobs:
+  http:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "https://minicrewrd.com/?verify=3578f07-$i" -o /tmp/home && grep -F 'width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;object-position:center 55%' /tmp/home; then
+              curl -fsS --max-time 15 https://minicrewrd.com/minicrew-hero.webp -o /tmp/hero
+              test -s /tmp/hero
+              echo 'PASS live compact hero CSS and image'
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
