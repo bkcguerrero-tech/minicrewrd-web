@@ -27,6 +27,15 @@ export default {async fetch(req,env){
   const h=new Headers();
   const c=token(req);if(c&&!image)h.set('Cookie',c);
   const ip=req.headers.get('CF-Connecting-IP');if(ip)h.set('CF-Connecting-IP',ip);
+  // Protected page shells require a fresh authoritative membership check.
+  if(page&&(p==='/encuentros/'||p==='/admin/')){
+   const deny=()=>new Response(null,{status:302,headers:{...privateHeaders,Location:'/acceso/?return='+(p==='/encuentros/'?'eventos':'inicio')}});
+   if(!c)return deny();
+   const auth=await env.TSMC.fetch(new Request(UP+'/api/club/auth/session',{method:'POST',headers:{'Cookie':c,'Origin':UP,'Content-Type':'application/json',...(ip?{'CF-Connecting-IP':ip}:{})},body:'{}',redirect:'manual'}));
+   if(!auth.ok||!/^application\/json\b/i.test(auth.headers.get('Content-Type')||''))return fail(503,'No se pudo comprobar la membresía.');
+   const identity=await auth.json();
+   if(identity.ok!==true||identity.authenticated!==true||!(p==='/admin/'?identity.role==='admin':['member','admin'].includes(identity.role)))return deny();
+  }
   let body;const maxBody=p==='/api/club/apply'?460000:8192;
   if(api){h.set('Origin',UP);h.set('Content-Type','application/json');if(!req.body||Number(req.headers.get('Content-Length')||0)>maxBody)return fail(400,'Datos inválidos.');let size=0;const chunks=[],reader=req.body.getReader();for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBody){await reader.cancel();return fail(400,'Datos inválidos.')}chunks.push(value)}body=new Uint8Array(size);let at=0;for(const chunk of chunks){body.set(chunk,at);at+=chunk.length}}
   const upstream=await env.TSMC.fetch(new Request(UP+(page||p)+(returnSection?'':u.search),{method,headers:h,body,redirect:'manual'}));
