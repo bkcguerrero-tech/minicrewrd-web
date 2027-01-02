@@ -1,0 +1,45 @@
+name: Member Experience mobile validation
+on:
+  push:
+    branches: [draft/member-experience-1-phase-01]
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 > /tmp/member-http.log 2>&1 &
+          mkdir -p /tmp/member-evidence
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch();
+            try {
+              for(const width of [320,375,430]){
+                const page=await browser.newPage({viewport:{width,height:844}});
+                await page.goto('http://127.0.0.1:8765/index.html');
+                const result=await page.evaluate(()=>{
+                  const h=document.querySelector('header'),a=h.querySelector('a'),b=h.querySelector('a:last-child'),d=h.querySelector('div');
+                  const [x,y,z]=[a,d,b].map(e=>e.getBoundingClientRect());
+                  return {noOverflow:document.documentElement.scrollWidth<=innerWidth,center:Math.abs((y.left+y.right)/2-innerWidth/2)<=2,noOverlap:x.right<=y.left&&y.right<=z.left,touch:[x,z].every(r=>r.width>=44&&r.height>=44),home:a.getAttribute('href')==='#inicio',height:h.getBoundingClientRect().height};
+                });
+                await page.screenshot({path:'/tmp/member-evidence/'+width+'.png'});
+                console.log(width,JSON.stringify(result));
+                if(Object.entries(result).some(([k,v])=>k!=='height'&&!v))throw Error('Failed '+width);
+                await page.locator('header a').first().click();
+                if(!await page.locator('#inicio').isVisible())throw Error('Home not visible');
+                await page.close();
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: member-mobile-evidence
+          path: /tmp/member-evidence
