@@ -1,0 +1,7 @@
+# Membership Lock 1.0 — phase 01
+Baseline: 3578f078c0d9077dc8b34b9a58fae242f7a8695d
+Audit: index.html route() currently accepts every known hash without role check; renderIdentity assigns /encuentros/ to any authenticated role. Proxy memberNavigation injects unrestricted links on access/application pages. /encuentros/ and /acceso/ share upstream HTML. TSMC clubIdentity resolves current role per request; clubEventsRequest denies unauthenticated 401, applicant/rejected 403 and admin actions to non-admin.
+Policy: public home, application, identity verification and application status remain accessible. Crew, gallery, events, member profile and assistance links locked for anonymous, applicant, rejected, unknown or failed session. Member/admin unlock member functions; admin-only routes require admin. External workshop site itself remains public. No private data in static HTML. Fail closed on session errors; refresh on navigation, visibility and logout; no private caching.
+Phase 02: enforce server role checks for protected pages and aliases; preserve access/OTP and application flow; test every role and upstream failures. Existing backend authorization remains authoritative.
+Phase 03: gray visible locked controls, accessible labels, guard hash routes and injected navigation. Phase 04: approval/revocation synchronization. Phase 05: role matrix regression and visual tests. Phase 06: explicit authorization before security publication and live verification.
+No production changes in phase 01.
