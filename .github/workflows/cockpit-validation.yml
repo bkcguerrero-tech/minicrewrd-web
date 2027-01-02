@@ -40,3 +40,5 @@ jobs:
           path: cockpit-*.png
 
       - run: node tests/cockpit-interface.mjs
+
+      - run: node --test tests/passkey-proxy-boundary.test.mjs
