@@ -36,8 +36,8 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
  role='rejected';await refresh();await locked();assert.equal(await page.locator('#galeria').isVisible(),false);
  role='member';await refresh();await page.locator('#galeria').waitFor({state:'visible'});
  const logout=await page.evaluate(async()=>{const r=await fetch('/api/club/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return r.json()});assert.equal(logout.ok,true);await refresh();await locked();
- await page.goto('https://minicrewrd.com/encuentros/');assert.match(page.url(),/\/acceso\//);
- await page.locator('.sport-nav [data-member-href]').first().waitFor({state:'visible'});assert.equal(await page.locator('.sport-nav [data-member-href][aria-disabled=true]').count(),4);
+ const denied=await worker.fetch(new Request('https://minicrewrd.com/encuentros/'),env);assert.equal(denied.status,302);assert.match(denied.headers.get('Location'),/^\/acceso\//);await page.goto('https://minicrewrd.com'+denied.headers.get('Location'));assert.match(page.url(),/\/acceso\//);
+ assert.equal(await page.locator('.sport-nav [data-member-href]').count(),4,await page.content());await page.locator('.sport-nav [data-member-href]').first().waitFor({state:'visible'});assert.equal(await page.locator('.sport-nav [data-member-href][aria-disabled=true]').count(),4);
  assert.deepEqual(errors,[]);console.log('PASS browser roles and locks '+viewport.width);
  await context.close();
 }
