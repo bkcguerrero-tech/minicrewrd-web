@@ -1,7 +1,7 @@
 const UP='https://talleressanchezmc.online';
 const DOMAIN='https://minicrewrd.com';
 const COOKIE='__Host-minicrew_session';
-const pages=new Map([['/encuentros','/minicrew/acceso/'],['/encuentros/','/minicrew/acceso/'],['/admin','/minicrew/admin/'],['/admin/','/minicrew/admin/'],['/minicrew/acceso/','/minicrew/acceso/'],['/minicrew/admin/','/minicrew/admin/']]);
+const pages=new Map([['/acceso','/minicrew/acceso/'],['/acceso/','/minicrew/acceso/'],['/encuentros','/minicrew/acceso/'],['/encuentros/','/minicrew/acceso/'],['/admin','/minicrew/admin/'],['/admin/','/minicrew/admin/'],['/minicrew/acceso/','/minicrew/acceso/'],['/minicrew/admin/','/minicrew/admin/']]);
 const apis=new Set(['auth/request','auth/verify','auth/session','auth/logout','auth/admin','events/list','events/admin-list','events/create','events/update','events/publish','events/unpublish'].map(x=>'/api/club/'+x));
 const logo='/assets/logo-minicrew.webp';
 const privateHeaders={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','Vary':'Cookie','X-Frame-Options':'DENY'};
@@ -10,24 +10,24 @@ const session=/^__Host-minicrew_session=([a-f0-9]{64})$/;
 function token(req){const cookies=(req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(COOKIE+'='));return cookies.length===1&&session.test(cookies[0])?cookies[0]:''}
 function rewrite(html){return html.replaceAll('/minicrew/acceso/','/encuentros/').replaceAll('/minicrew/admin/','/admin/').replaceAll('href="/minicrew/"','href="/#formulario"').replaceAll('https://minicrewrd.com/#eventos','/#eventos')}
 function memberNavigation(html){return html.replace('</head>',"<style>.sport-nav{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:740px;background:#262626;border:1px solid #393939;border-radius:20px;display:flex;justify-content:space-between;gap:2px;padding:8px 4px;z-index:20;box-shadow:0 4px 20px #0005}.sport-nav a,body.session-active .sport-nav a{flex:1;min-width:0;color:#aaa;text-decoration:none;font-size:clamp(9px,2.6vw,12px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}.sport-nav a span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;line-height:1}.sport-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sport-nav a[aria-current=page]{color:white}.sport-nav a[aria-current=page] span{background:#d82b32;color:white}body main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}.sport-back{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;font-weight:650;margin-right:12px}</style>"+'</head>').replace('<main>','<main><a class="sport-back" href="/">← Regresar a Inicio</a>').replace('</body>',"<nav class=\"sport-nav\" aria-label=\"Navegación principal\"><a href=\"/\"><span aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"m3 10 9-7 9 7v11h-6v-7H9v7H3z\"/></svg></span>Inicio</a><a href=\"/#crew\"><span aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M2 21v-3a7 7 0 0 1 14 0v3M17 5a3 3 0 0 1 0 6m2 3q3 2 3 7\"/></svg></span>Mi Crew</a><a href=\"/encuentros/\" aria-current=\"page\"><span aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4m10-4v4M3 10h18\"/></svg></span>Encuentros</a><a href=\"/#galeria\"><span aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"8\" cy=\"8\" r=\"2\"/><path d=\"m3 17 6-6 4 4 3-3 5 5\"/></svg></span>Galería</a><a href=\"/#perfil\"><span aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21v-2a8 8 0 0 1 16 0v2\"/></svg></span>Perfil</a></nav>"+'</body>');}
-function reserved(p){return /^\/(?:api|admin|encuentros|minicrew)(?:\/|$)/i.test(p)||p===logo}
+function reserved(p){return /^\/(?:api|admin|acceso|encuentros|minicrew)(?:\/|$)/i.test(p)||p===logo}
 export default {async fetch(req,env){
  const u=new URL(req.url),p=u.pathname;
  const page=pages.get(p),api=apis.has(p),image=p===logo;
  if(!page&&!api&&!image){if(reserved(p)||/%|\\/.test(p))return fail(404);return env.ASSETS.fetch(req)}
  if(u.origin!==DOMAIN||!env.TSMC)return fail(503,'Acceso no disponible en este dominio.');
- if(u.search)return fail(400);
+ if(u.search&&!(p==='/acceso/'&&u.search==='?flow=application'))return fail(400);
  const method=api?'POST':'GET';
  if(req.method!==method)return new Response(null,{status:405,headers:{...privateHeaders,Allow:method}});
  if(api&&(req.headers.get('Origin')!==u.origin||req.headers.get('Sec-Fetch-Site')==='cross-site'||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||'')))return fail(403,'Solicitud no permitida.');
- if(page&&p!==('/'+(page.includes('/admin/')?'admin':'encuentros')+'/'))return new Response(null,{status:302,headers:{...privateHeaders,Location:page.includes('/admin/')?'/admin/':'/encuentros/'}});
+ if(page&&p!=='/acceso/'&&p!==('/'+(page.includes('/admin/')?'admin':'encuentros')+'/'))return new Response(null,{status:302,headers:{...privateHeaders,Location:page.includes('/admin/')?'/admin/':p==='/acceso'?'/acceso/':'/encuentros/'}});
  try{
   const h=new Headers();
   const c=token(req);if(c&&!image)h.set('Cookie',c);
   const ip=req.headers.get('CF-Connecting-IP');if(ip)h.set('CF-Connecting-IP',ip);
   let body;
   if(api){h.set('Origin',UP);h.set('Content-Type','application/json');if(!req.body||Number(req.headers.get('Content-Length')||0)>8192)return fail(400,'Datos inválidos.');let size=0;const chunks=[],reader=req.body.getReader();for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return fail(400,'Datos inválidos.')}chunks.push(value)}body=new Uint8Array(size);let at=0;for(const chunk of chunks){body.set(chunk,at);at+=chunk.length}}
-  const upstream=await env.TSMC.fetch(new Request(UP+(page||p),{method,headers:h,body,redirect:'manual'}));
+  const upstream=await env.TSMC.fetch(new Request(UP+(page||p)+u.search,{method,headers:h,body,redirect:'manual'}));
   const out=new Headers(privateHeaders);
   if(upstream.status>=300&&upstream.status<400){const location=upstream.headers.get('Location');if(page&&location){const target=new URL(location,UP);if(target.origin===UP&&target.pathname==='/minicrew/acceso/'&&!target.search&&!target.hash)return new Response(null,{status:302,headers:{...privateHeaders,Location:'/encuentros/'}})}return fail(502,'Redirección no permitida.')}
   const type=upstream.headers.get('Content-Type')||'';
