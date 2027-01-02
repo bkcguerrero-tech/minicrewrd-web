@@ -1,0 +1,43 @@
+name: Hero Studio validation
+on:
+  push:
+    branches: [draft/hero-contain]
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 >/tmp/hero-http.log 2>&1 &
+          mkdir -p /tmp/hero-evidence
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch();
+            try {
+              for(const width of [320,375,430,760,1280]){
+                const page=await browser.newPage({viewport:{width,height:900}});
+                await page.goto('http://127.0.0.1:8765/index.html');
+                await page.locator('.hero-frame img').evaluate(i=>i.decode());
+                const r=await page.evaluate(()=>{
+                  const f=document.querySelector('.hero-frame'),i=f.querySelector('img'),s=getComputedStyle(i),b=f.getBoundingClientRect();
+                  return {fit:s.objectFit==='contain',loaded:i.naturalWidth>0,position:s.objectPosition==='50% 68%',zoom:Math.abs(new DOMMatrix(s.transform).a-1)<0.001,ratio:Math.abs(b.width/b.height-16/9)<0.02,textBelow:f.nextElementSibling.getBoundingClientRect().top>=b.bottom-1,clipped:getComputedStyle(f).overflow==='hidden',noOverflow:document.documentElement.scrollWidth<=innerWidth};
+                });
+                console.log(width,JSON.stringify(r));
+                await page.screenshot({path:'/tmp/hero-evidence/'+width+'.png'});
+                if(Object.values(r).some(v=>!v))throw Error('Failed '+width);
+                await page.close();
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hero-studio-evidence
+          path: /tmp/hero-evidence
