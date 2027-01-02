@@ -1,0 +1,23 @@
+name: Inline brand validation
+on:
+  push:
+    branches: [draft/brand-inline-62]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch();for(const width of [320,375,430,760,1280]){const p=await b.newPage({viewport:{width,height:900}});await p.goto('http://localhost:8765');await p.locator('.mini-brand-mark').evaluate(i=>i.decode());const ok=await p.evaluate(()=>{const i=document.querySelector('.mini-brand-mark'),h=document.querySelector('header'),a=h.querySelectorAll('a'),r=i.getBoundingClientRect(),t=h.querySelector('strong').getBoundingClientRect();return i.naturalWidth>0&&Math.abs(r.width-62)<1&&r.right<=t.left&&a.length===2&&a[0].hash==='#inicio'&&a[1].hash==='#perfil'&&document.documentElement.scrollWidth<=innerWidth&&a[0].getBoundingClientRect().right<=r.left&&a[1].getBoundingClientRect().left>=t.right});if(!ok)throw Error('Layout '+width);await p.screenshot({path:'inline-'+width+'.png'});await p.close()}await b.close()})().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inline-previews
+          path: inline-*.png
