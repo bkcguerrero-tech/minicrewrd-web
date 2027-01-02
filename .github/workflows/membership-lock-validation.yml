@@ -13,3 +13,11 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/club-proxy.test.mjs tests/isolated-journey.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/membership-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: membership-browser-screenshots
+          path: screenshots/
